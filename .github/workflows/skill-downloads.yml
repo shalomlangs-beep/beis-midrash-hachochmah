@@ -1,0 +1,214 @@
+name: Skill download counters
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/skill-downloads.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '15 11 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: skill-download-counters
+  cancel-in-progress: false
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.repository == 'shalomlangs-beep/beis-midrash-hachochmah'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish approved ZIP files and record daily counts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import csv, datetime, json, os, pathlib, subprocess
+          from zoneinfo import ZoneInfo
+          
+          REPO = "shalomlangs-beep/beis-midrash-hachochmah"
+          TAG = "v0.1.3"
+          PUBLIC_COMMIT = "0bf75f6e53de47e7c239e6a928cca40728d38c19"
+          ASSETS = [
+            [
+              "agadas-chazal.zip",
+              "0abbc2c717f2aa0c23bb2b1be478b71dbc4835ce",
+              "חכמת אגדת חז״ל"
+            ],
+            [
+              "beis-midrash-hachochmah-0.1.3.zip",
+              "55476eec90366b8307f8bc9bf68cf74e1a4c22f2",
+              "החבילה הכוללת (17 סקילים)"
+            ],
+            [
+              "beis-midrash.zip",
+              "41450c1c97b30401d0bd8b4b1f7a3af62d77042d",
+              "בית מדרש החכמה"
+            ],
+            [
+              "chayei-haklal.zip",
+              "cd4e2b9ca4481c3c303572ac681eb2e82767b855",
+              "חכמת בניית חיי הכלל"
+            ],
+            [
+              "chibur-sefarim.zip",
+              "bc8b7498a976d8357d114a547a015228feb6d619",
+              "חכמת חיבור הספר"
+            ],
+            [
+              "chochmas-hachasidus.zip",
+              "4baf7ed6fc47eb7df89c36033399b68ae7f6e2ba",
+              "חכמת החסידות"
+            ],
+            [
+              "chochmas-hakabbalah.zip",
+              "44566283e1775a23fc597234c9c8c42918ec47ed",
+              "חכמת הקבלה"
+            ],
+            [
+              "chochmas-halashon.zip",
+              "c15207655948791d71503780c163a815d8285e45",
+              "חכמת הלשון"
+            ],
+            [
+              "drashos-chazal.zip",
+              "d40845a42f25579d81760ea3865250ae52bfb228",
+              "חכמת דרשות חז״ל"
+            ],
+            [
+              "hakaras-haadam-vesefer.zip",
+              "941bf08419c108a2be8e2ee0c17b84732c36bcce",
+              "חכמת הכרת האדם והספרים"
+            ],
+            [
+              "halomdus.zip",
+              "e5b81a741023b95c8e28d47608ab2955f0c081be",
+              "חכמת הלומדות"
+            ],
+            [
+              "havanas-hasugyos.zip",
+              "9290cf3c8286461dca25f98ed34fddf08fdb7d66",
+              "חכמת הבנת הסוגיות"
+            ],
+            [
+              "learner-growth.zip",
+              "dafd78138ff375cc8c9d2689532ba7a885b9ee06",
+              "הכרת הלומד וגידול מעלותיו"
+            ],
+            [
+              "maamar-vesippur.zip",
+              "ba3efdeff19253bb58da3f17a917d5882e45fa10",
+              "חכמת המאמר והסיפור"
+            ],
+            [
+              "mekoros-and-review.zip",
+              "24c8b3ad417f5ffbf8006ef233cad04effe445a2",
+              "חכמת המקורות ועין הקורא"
+            ],
+            [
+              "metzias-banefesh.zip",
+              "7df3bc0e634dc0cadda989018288038e920027a7",
+              "מציאת כל דבר בנפש"
+            ],
+            [
+              "metzius-and-change.zip",
+              "ab61cc74cc3a768c5c1fab21a88c44e52c5753fa",
+              "חכמת המציאות ושינוי העולם"
+            ],
+            [
+              "penimiyus-and-expansion.zip",
+              "c8bc0efaa173a3607ac59db9442b48c99bcb957e",
+              "חכמת הפנימיות והתפשטות היסוד"
+            ]
+          ]
+          def gh(*args):
+              return subprocess.check_output(["gh", *args], text=True)
+          def release():
+              return json.loads(gh("api", f"repos/{REPO}/releases/tags/{TAG}"))
+          files = []
+          for name, sha, label in ASSETS:
+              path = "docs/downloads/" + name
+              actual = subprocess.check_output(["git", "hash-object", path], text=True).strip()
+              if actual != sha:
+                  raise RuntimeError(f"Unapproved file change: {name}")
+              files.append(path)
+          # Create the release once (never replace assets, since replacing resets counts).
+          releases = json.loads(gh("api", f"repos/{REPO}/releases?per_page=100"))
+          if not any(r["tag_name"] == TAG for r in releases):
+              subprocess.run(["gh", "release", "create", TAG, *files,
+                              "--repo", REPO, "--target", PUBLIC_COMMIT,
+                              "--title", "בית מדרש החכמה — גרסה 0.1.3",
+                              "--notes", "17 free public skills for Torah study and research, by Shalom Langsam, plus the complete bundle. Public distribution only."], check=True)
+          r = release()
+          if r["draft"] or r["prerelease"]:
+              raise RuntimeError("Expected published release")
+          remote = {a["name"]: a for a in r["assets"]}
+          if set(remote) != {item[0] for item in ASSETS}:
+              raise RuntimeError("Release assets do not match the approved 18 public ZIPs")
+          for name, _, _ in ASSETS:
+              if remote[name]["size"] != pathlib.Path("docs/downloads", name).stat().st_size:
+                  raise RuntimeError(f"Release size mismatch: {name}")
+              if remote[name]["state"] != "uploaded":
+                  raise RuntimeError(f"Release not fully uploaded: {name}")
+          counts = {name: int(remote[name]["download_count"]) for name, _, _ in ASSETS}
+          now = datetime.datetime.now(datetime.timezone.utc).astimezone(ZoneInfo("America/New_York"))
+          day = now.date().isoformat()
+          stamp = now.isoformat(timespec="seconds")
+          log = pathlib.Path("docs/download-stats.json")
+          history = json.loads(log.read_text(encoding="utf-8")) if log.exists() else []
+          if history and history[-1]["date"] == day:
+              history.pop()
+          if history and any(counts[n] < history[-1]["cumulative"][n] for n in counts):
+              raise RuntimeError("A download counter decreased; investigate without resetting history.")
+          previous = history[-1] if history else None
+          deltas = {n: counts[n] - previous["cumulative"][n] if previous else None for n in counts}
+          history.append({"date":day, "checked_at":stamp, "since":previous["checked_at"] if previous else None, "cumulative":counts,"increase":deltas})
+          log.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          with pathlib.Path("docs/download-stats.csv").open("w", newline="", encoding="utf-8-sig") as f:
+              writer = csv.writer(f)
+              writer.writerow(["date", "checked_at", "since", "skill", "filename", "total_downloads", "increase_since_previous_snapshot"])
+              for row in history:
+                  for name, _, label in ASSETS:
+                      writer.writerow([row["date"],row["checked_at"],row["since"],label,name,row["cumulative"][name],row["increase"][name]])
+          ordered = sorted(ASSETS, key=lambda a: (a[0]=="beis-midrash-hachochmah-0.1.3.zip",a[2]))
+          lines = ["# מונה ההורדות — בית מדרש החכמה", "", f"בדיקה אחרונה לפי שעון ניו יורק: `{stamp}`", "",
+                   "המספרים הם הורדות קובצי ZIP של גרסה 0.1.3 דרך GitHub Releases בלבד; הם אינם מספר משתמשים ייחודיים או התקנות. הורדות ישנות מקישורים ישירים למאגר אינן נכללות.", "",
+                   f"התוספת נמדדת מאז הבדיקה הקודמת: `{previous['checked_at']}`." if previous else "זוהי בדיקת היסוד הראשונה; מהבדיקה הבאה ניתן יהיה להראות את התוספת.", "",
+                   "| סקיל | סך ההורדות | תוספת מאז הבדיקה הקודמת |", "|---|---:|---:|"]
+          for name, _, label in ordered:
+              delta = deltas[name]
+              lines.append(f"| {label} | {counts[name]} | {delta if delta is not None else '—'} |")
+          lines += ["", "[היסטוריה יומית מלאה (CSV)](docs/download-stats.csv) · [נתונים (JSON)](docs/download-stats.json)", ""]
+          pathlib.Path("DOWNLOADS.md").write_text("\n".join(lines), encoding="utf-8")
+          # Direct future downloads through counted release assets only after upload verification.
+          for file, prefix in [("README.md","docs/downloads/"),("docs/index.html","downloads/")]:
+              p = pathlib.Path(file)
+              body = p.read_text(encoding="utf-8")
+              for name, _, _ in ASSETS:
+                  url = remote[name]["browser_download_url"]
+                  if file == "README.md":
+                      body = body.replace("(" + prefix + name + ")", "(" + url + ")")
+                  else:
+                      body = body.replace('href="' + prefix + name + '"', 'href="' + url + '"')
+              if file == "README.md":
+                  marker = "[מונה ההורדות היומי](DOWNLOADS.md)"
+                  if marker not in body:
+                      body = body.replace("## הורדה והתקנה", "## הורדה והתקנה\n\n" + marker)
+              else:
+                  marker = f'<a href="https://github.com/{REPO}/blob/main/DOWNLOADS.md">מונה ההורדות היומי</a>'
+                  if marker not in body:
+                      body = body.replace("</footer>", "<p>" + marker + "</p></footer>")
+              p.write_text(body, encoding="utf-8")
+          
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add DOWNLOADS.md docs/download-stats.json docs/download-stats.csv README.md docs/index.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Update daily public skill download counts"
+            git push origin HEAD:main
+          fi
