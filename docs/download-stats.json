@@ -268,5 +268,50 @@
       "metzius-and-change.zip": 0,
       "penimiyus-and-expansion.zip": 0
     }
+  },
+  {
+    "date": "2026-12-23",
+    "checked_at": "2026-12-23T06:47:54-05:00",
+    "since": "2026-12-22T06:48:10-05:00",
+    "cumulative": {
+      "agadas-chazal.zip": 2,
+      "beis-midrash-hachochmah-0.1.3.zip": 2,
+      "beis-midrash.zip": 2,
+      "chayei-haklal.zip": 2,
+      "chibur-sefarim.zip": 2,
+      "chochmas-hachasidus.zip": 2,
+      "chochmas-hakabbalah.zip": 2,
+      "chochmas-halashon.zip": 2,
+      "drashos-chazal.zip": 2,
+      "hakaras-haadam-vesefer.zip": 2,
+      "halomdus.zip": 2,
+      "havanas-hasugyos.zip": 2,
+      "learner-growth.zip": 2,
+      "maamar-vesippur.zip": 2,
+      "mekoros-and-review.zip": 2,
+      "metzias-banefesh.zip": 2,
+      "metzius-and-change.zip": 2,
+      "penimiyus-and-expansion.zip": 2
+    },
+    "increase": {
+      "agadas-chazal.zip": 0,
+      "beis-midrash-hachochmah-0.1.3.zip": 0,
+      "beis-midrash.zip": 0,
+      "chayei-haklal.zip": 0,
+      "chibur-sefarim.zip": 0,
+      "chochmas-hachasidus.zip": 0,
+      "chochmas-hakabbalah.zip": 0,
+      "chochmas-halashon.zip": 0,
+      "drashos-chazal.zip": 0,
+      "hakaras-haadam-vesefer.zip": 0,
+      "halomdus.zip": 0,
+      "havanas-hasugyos.zip": 0,
+      "learner-growth.zip": 0,
+      "maamar-vesippur.zip": 0,
+      "mekoros-and-review.zip": 0,
+      "metzias-banefesh.zip": 0,
+      "metzius-and-change.zip": 0,
+      "penimiyus-and-expansion.zip": 0
+    }
   }
 ]
